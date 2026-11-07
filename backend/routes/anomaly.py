@@ -7,7 +7,7 @@ from schemas.anomaly import AnomalyRequest
 from services.dataset_store import get_dataset
 from services.anomaly_detector import detect_iqr_anomalies, detect_zscore_anomalies
 from database.models import User
-from auth.dependencies import get_optional_user
+from auth.dependencies import get_current_user
 
 router = APIRouter()
 
@@ -15,11 +15,10 @@ router = APIRouter()
 @router.post("/anomaly/detect")
 def detect_anomalies(
     request: AnomalyRequest,
-    current_user: Optional[User] = Depends(get_optional_user),
+    current_user: User = Depends(get_current_user),
 ):
-    user_id = current_user.id if current_user else None
     try:
-        df = get_dataset(request.dataset_id, user_id=user_id)
+        df = get_dataset(request.dataset_id, user_id=current_user.id)
     except PermissionError as pe:
         raise HTTPException(403, detail=str(pe))
     except ValueError as exc:

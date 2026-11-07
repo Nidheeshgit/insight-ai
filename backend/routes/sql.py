@@ -11,14 +11,17 @@ from schemas.sql import (
 from services.dataset_store import get_dataset
 from services.sql_service import validate_sql, execute_safe_sql, generate_sql_with_llm
 from database.models import User
-from auth.dependencies import get_optional_user
+from auth.dependencies import get_current_user
 from core.logging_config import logger
 
 router = APIRouter()
 
 
 @router.post("/sql/validate")
-def validate_sql_route(request: SQLValidateRequest):
+def validate_sql_route(
+    request: SQLValidateRequest,
+    current_user: User = Depends(get_current_user),
+):
     valid, safe, error = validate_sql(request.sql)
     return SQLValidateResponse(valid=valid, safe=safe, error=error)
 
@@ -26,11 +29,10 @@ def validate_sql_route(request: SQLValidateRequest):
 @router.post("/sql/generate")
 def generate_sql(
     request: SQLGenerateRequest,
-    current_user: Optional[User] = Depends(get_optional_user),
+    current_user: User = Depends(get_current_user),
 ):
-    user_id = current_user.id if current_user else None
     try:
-        df = get_dataset(request.dataset_id, user_id=user_id)
+        df = get_dataset(request.dataset_id, user_id=current_user.id)
     except PermissionError as pe:
         raise HTTPException(403, detail=str(pe))
     except ValueError as exc:
@@ -48,11 +50,10 @@ def generate_sql(
 @router.post("/sql/execute")
 def execute_sql(
     request: SQLExecuteRequest,
-    current_user: Optional[User] = Depends(get_optional_user),
+    current_user: User = Depends(get_current_user),
 ):
-    user_id = current_user.id if current_user else None
     try:
-        df = get_dataset(request.dataset_id, user_id=user_id)
+        df = get_dataset(request.dataset_id, user_id=current_user.id)
     except PermissionError as pe:
         raise HTTPException(403, detail=str(pe))
     except ValueError as exc:

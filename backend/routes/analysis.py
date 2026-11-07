@@ -12,7 +12,7 @@ from services.dataset_store import get_dataset, get_dataset_info
 from services.history_store import save_analysis, get_history
 from agents.analyst import DataAnalystAgent
 from database.models import User
-from auth.dependencies import get_optional_user
+from auth.dependencies import get_current_user
 from core.logging_config import logger
 
 router = APIRouter()
@@ -21,9 +21,9 @@ router = APIRouter()
 @router.post("/analyze")
 def analyze_dataset(
     request: AnalysisRequest,
-    current_user: Optional[User] = Depends(get_optional_user),
+    current_user: User = Depends(get_current_user),
 ):
-    user_id = current_user.id if current_user else None
+    user_id = current_user.id
     try:
         df = get_dataset(request.dataset_id, user_id=user_id)
     except PermissionError as pe:
@@ -32,7 +32,7 @@ def analyze_dataset(
         raise HTTPException(404, detail=str(exc))
 
     try:
-        agent = DataAnalystAgent(df, session_id=request.session_id)
+        agent = DataAnalystAgent(df, session_id=request.session_id, user_id=user_id)
         result = agent.ask(request.question)
 
         analysis_id = save_analysis(
@@ -65,9 +65,9 @@ def analyze_dataset(
 @router.post("/analyze/stream")
 def analyze_dataset_stream(
     request: AnalysisRequest,
-    current_user: Optional[User] = Depends(get_optional_user),
+    current_user: User = Depends(get_current_user),
 ):
-    user_id = current_user.id if current_user else None
+    user_id = current_user.id
     try:
         df = get_dataset(request.dataset_id, user_id=user_id)
     except PermissionError as pe:
@@ -76,7 +76,7 @@ def analyze_dataset_stream(
         raise HTTPException(404, detail=str(exc))
 
     def generate():
-        agent = DataAnalystAgent(df, session_id=request.session_id)
+        agent = DataAnalystAgent(df, session_id=request.session_id, user_id=user_id)
         full_text = []
         chart_json = None
 
@@ -122,7 +122,6 @@ def analysis_history(
     session_id: str = Query(default=None),
     dataset_id: str = Query(default=None),
     limit: int = Query(default=50, le=200),
-    current_user: Optional[User] = Depends(get_optional_user),
+    current_user: User = Depends(get_current_user),
 ):
-    user_id = current_user.id if current_user else None
-    return get_history(user_id=user_id, session_id=session_id, dataset_id=dataset_id, limit=limit)
+    return get_history(user_id=current_user.id, session_id=session_id, dataset_id=dataset_id, limit=limit)

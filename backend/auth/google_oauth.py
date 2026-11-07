@@ -22,13 +22,17 @@ def verify_google_id_token(token_string: str) -> Dict[str, Any]:
     if not token_string:
         raise ValueError("Google ID token is required.")
 
+    if not GOOGLE_CLIENT_ID:
+        logger.error("Google authentication failed: GOOGLE_CLIENT_ID is not configured in backend environment.")
+        raise ValueError("Google authentication is not configured on this server. GOOGLE_CLIENT_ID is missing.")
+
     request = google_requests.Request()
 
     try:
-        # If GOOGLE_CLIENT_ID is configured, verify audience strictly;
-        # otherwise verify token integrity against Google's public certs.
-        audience = GOOGLE_CLIENT_ID if GOOGLE_CLIENT_ID else None
-        id_info = id_token.verify_oauth2_token(token_string, request, audience)
+        # Strictly verify audience against configured GOOGLE_CLIENT_ID
+        id_info = id_token.verify_oauth2_token(
+            token_string, request, audience=GOOGLE_CLIENT_ID
+        )
 
         email = id_info.get("email")
         if not email:

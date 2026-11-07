@@ -100,12 +100,14 @@ export const GoogleLoginButton: React.FC<GoogleLoginButtonProps> = ({
 
       if (buttonRef.current) {
         buttonRef.current.innerHTML = '';
+        const parentWidth = buttonRef.current.clientWidth || 380;
+        const buttonWidth = Math.max(200, Math.min(parentWidth, 400));
         window.google?.accounts.id.renderButton(buttonRef.current, {
           theme: 'outline',
           size: 'large',
           text,
           shape: 'rectangular',
-          width: '100%',
+          width: buttonWidth,
           logo_alignment: 'left',
         });
       }
@@ -118,7 +120,7 @@ export const GoogleLoginButton: React.FC<GoogleLoginButtonProps> = ({
   const handleFallbackClick = () => {
     if (!clientId) {
       onError?.(
-        'Google Client ID is not configured in .env (GOOGLE_CLIENT_ID). Please configure Google credentials or use Email / OTP login.'
+        'Google Client ID is not configured in frontend/.env (VITE_GOOGLE_CLIENT_ID). Please configure Google credentials or use Email / OTP login.'
       );
       return;
     }

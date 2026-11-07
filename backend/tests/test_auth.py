@@ -13,11 +13,20 @@ from auth.otp_service import _hash_otp
 
 @pytest.fixture(autouse=True)
 def clean_auth_tables():
-    """Ensure clean auth tables before every test."""
+    """Ensure clean test auth tables before every test without wiping real user records."""
     with Session(engine) as db:
-        db.query(RefreshTokenSession).delete()
-        db.query(OTPVerification).delete()
-        db.query(User).delete()
+        db.query(RefreshTokenSession).filter(
+            RefreshTokenSession.user_id.like("test_%")
+        ).delete(synchronize_session=False)
+
+        db.query(OTPVerification).filter(
+            OTPVerification.email.like("%@insightai.com") | OTPVerification.email.like("%@example.com")
+        ).delete(synchronize_session=False)
+
+        db.query(User).filter(
+            User.email.like("%@insightai.com") | User.email.like("%@example.com") | User.id.like("test_%")
+        ).delete(synchronize_session=False)
+
         db.commit()
     yield
 
@@ -186,6 +195,109 @@ def test_auth_password_login_failure(client):
     })
     assert resp.status_code == 400
     assert "Invalid email or password" in resp.json()["detail"]
+
+
+def test_auth_password_login_nonexistent_user(client):
+    """Password login fails for nonexistent user with constant-time protection."""
+    resp = client.post("/api/auth/login", json={
+        "email": "ghost_user@insightai.com",
+        "password": "SomePassword123!",
+    })
+    assert resp.status_code == 400
+    assert "Invalid email or password" in resp.json()["detail"]
+
+
+def test_auth_password_login_unverified_account(client):
+    """Login attempt for unverified account triggers new verification code and informs user."""
+    # Sign up without completing OTP verification
+    signup_resp = client.post("/api/auth/signup", json={
+        "full_name": "Unverified User",
+        "email": "unverified@insightai.com",
+        "password": "SecurePassword123!",
+    })
+    assert signup_resp.status_code == 200
+
+    # Attempt to log in with correct password
+    login_resp = client.post("/api/auth/login", json={
+        "email": "unverified@insightai.com",
+        "password": "SecurePassword123!",
+    })
+    assert login_resp.status_code == 400
+    assert "verify your email" in login_resp.json()["detail"].lower()
+
+
+def test_auth_password_login_account_without_password(client):
+    """Account created via OTP without password receives clear guidance on password login."""
+    from database.models import User, utc_now
+    import uuid
+
+    # Create user directly (as OTP/Google flow does) with password_hash=None
+    with Session(engine) as db:
+        user = User(
+            id=str(uuid.uuid4()),
+            full_name="OTP User",
+            email="otp_only_user@insightai.com",
+            email_verified=True,
+            password_hash=None,
+            created_at=utc_now(),
+        )
+        db.add(user)
+        db.commit()
+
+    resp = client.post("/api/auth/login", json={
+        "email": "otp_only_user@insightai.com",
+        "password": "AnyPassword123!",
+    })
+    assert resp.status_code == 400
+    assert "does not have a password set" in resp.json()["detail"]
+
+
+def test_auth_signup_set_password_for_existing_otp_user(client):
+    """Existing OTP user without password can set a password via signup and OTP verification."""
+    from database.models import User, utc_now
+    import uuid
+
+    # 1. Existing verified user created via OTP (no password)
+    with Session(engine) as db:
+        user = User(
+            id=str(uuid.uuid4()),
+            full_name="OTP Pioneer",
+            email="pioneer@insightai.com",
+            email_verified=True,
+            password_hash=None,
+            created_at=utc_now(),
+        )
+        db.add(user)
+        db.commit()
+
+    # 2. User signs up with the same email and a new password
+    signup_resp = client.post("/api/auth/signup", json={
+        "full_name": "OTP Pioneer",
+        "email": "pioneer@insightai.com",
+        "password": "NewSecurePassword123!",
+    })
+    assert signup_resp.status_code == 200
+
+    # 3. Verify OTP
+    with Session(engine) as db:
+        rec = db.query(OTPVerification).filter(OTPVerification.email == "pioneer@insightai.com").first()
+        rec.otp_hash = _hash_otp("pioneer@insightai.com", "999888")
+        db.commit()
+
+    verify_resp = client.post("/api/auth/verify-otp", json={
+        "email": "pioneer@insightai.com",
+        "otp": "999888",
+        "purpose": "signup",
+    })
+    assert verify_resp.status_code == 200
+
+    # 4. Password login now succeeds!
+    login_resp = client.post("/api/auth/login", json={
+        "email": "pioneer@insightai.com",
+        "password": "NewSecurePassword123!",
+    })
+    assert login_resp.status_code == 200
+    assert login_resp.json()["user"]["email"] == "pioneer@insightai.com"
 
 
 def test_auth_otp_passwordless_login(client):
@@ -425,3 +537,79 @@ def test_multi_user_dataset_isolation(client, sample_csv_bytes):
     # 8. User A CAN access their own dataset
     detail_a = client.get(f"/api/datasets/{dataset_a_id}", headers={"Authorization": f"Bearer {token_a}"})
     assert detail_a.status_code == 200
+
+
+def test_smtp_starttls_ehlo_and_ssl_context():
+    """Verify SMTP STARTTLS uses double EHLO, SSL context, and sanitized password."""
+    from unittest.mock import MagicMock, patch
+    from auth.email_service import send_otp_email
+
+    mock_server = MagicMock()
+    mock_server.__enter__.return_value = mock_server
+
+    with patch("auth.email_service.SMTP_HOST", "smtp.gmail.com"), \
+         patch("auth.email_service.SMTP_PORT", 587), \
+         patch("auth.email_service.SMTP_USERNAME", "analyst@gmail.com"), \
+         patch("auth.email_service.SMTP_PASSWORD", "abcd efgh ijkl mnop"), \
+         patch("smtplib.SMTP", return_value=mock_server) as mock_smtp, \
+         patch("ssl.create_default_context") as mock_ssl:
+
+        success = send_otp_email("test@example.com", "654321", "login")
+
+        assert success is True
+        mock_smtp.assert_called_once_with("smtp.gmail.com", 587, timeout=10)
+        # Verify EHLO called before and after STARTTLS
+        assert mock_server.ehlo.call_count == 2
+        mock_server.starttls.assert_called_once()
+        # Verify sanitized password (spaces removed)
+        mock_server.login.assert_called_once_with("analyst@gmail.com", "abcdefghijklmnop")
+        mock_server.sendmail.assert_called_once()
+
+
+def test_smtp_failure_returns_false():
+    """When SMTP connection fails, send_otp_email returns False and does not crash."""
+    from unittest.mock import patch
+    import smtplib
+    from auth.email_service import send_otp_email
+
+    with patch("auth.email_service.SMTP_HOST", "smtp.gmail.com"), \
+         patch("auth.email_service.SMTP_PORT", 587), \
+         patch("auth.email_service.SMTP_USERNAME", "analyst@gmail.com"), \
+         patch("auth.email_service.SMTP_PASSWORD", "invalidpassword"), \
+         patch("smtplib.SMTP", side_effect=smtplib.SMTPServerDisconnected("Connection unexpectedly closed")):
+
+        success = send_otp_email("test@example.com", "654321", "login")
+        assert success is False
+
+
+def test_smtp_dev_fallback_when_unconfigured():
+    """When SMTP is not configured, dev fallback succeeds safely."""
+    from unittest.mock import patch
+    from auth.email_service import send_otp_email
+
+    with patch("auth.email_service.SMTP_HOST", ""), \
+         patch("auth.email_service.SMTP_USERNAME", ""):
+
+        success = send_otp_email("dev@example.com", "654321", "login")
+        assert success is True
+
+
+def test_google_oauth_validation():
+    """Test Google ID token validation failure conditions."""
+    from auth.google_oauth import verify_google_id_token
+    from unittest.mock import patch
+
+    # Empty token
+    with pytest.raises(ValueError, match="Google ID token is required"):
+        verify_google_id_token("")
+
+    # Missing server GOOGLE_CLIENT_ID
+    with patch("auth.google_oauth.GOOGLE_CLIENT_ID", ""):
+        with pytest.raises(ValueError, match="GOOGLE_CLIENT_ID is missing"):
+            verify_google_id_token("some_token")
+
+    # Invalid token with audience
+    with patch("auth.google_oauth.GOOGLE_CLIENT_ID", "test-client-id.apps.googleusercontent.com"):
+        with pytest.raises(ValueError, match="Google authentication failed"):
+            verify_google_id_token("invalid_google_jwt_token")
+

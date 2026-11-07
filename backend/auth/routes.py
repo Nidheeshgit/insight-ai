@@ -119,6 +119,8 @@ def send_otp(req: SendOTPRequest, db: Session = Depends(get_db)):
         )
     except ValueError as ve:
         raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=str(ve))
+    except RuntimeError as re:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(re))
     except Exception as e:
         logger.error(f"Send OTP error: {e}")
         raise HTTPException(
@@ -166,12 +168,19 @@ def resend_otp(req: ResendOTPRequest, db: Session = Depends(get_db)):
     clean_email = req.email.lower().strip()
     try:
         otp, cooldown = generate_and_save_otp(db, clean_email, purpose=req.purpose)
-        send_otp_email(clean_email, otp, purpose=req.purpose)
+        sent = send_otp_email(clean_email, otp, purpose=req.purpose)
+        if not sent:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail="Failed to send verification email. Please check your SMTP configuration in backend/.env.",
+            )
         return MessageResponse(
             message="A fresh verification code has been dispatched to your email.",
             cooldown_seconds=cooldown,
             success=True,
         )
+    except HTTPException:
+        raise
     except ValueError as ve:
         raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=str(ve))
     except Exception as e:

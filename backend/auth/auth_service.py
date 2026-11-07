@@ -91,10 +91,10 @@ class AuthService:
         # Check existing user
         existing = db.query(User).filter(User.email == clean_email).first()
         if existing:
-            if existing.email_verified:
+            if existing.email_verified and existing.password_hash is not None:
                 raise ValueError("An account with this email address already exists.")
             else:
-                # Update unverified user password & name
+                # Update user password & name (for unverified user or OAuth/OTP user setting initial password)
                 existing.full_name = request.full_name.strip()
                 existing.password_hash = hash_password(request.password)
                 existing.updated_at = utc_now()
@@ -115,7 +115,12 @@ class AuthService:
 
         # Generate OTP for email verification
         otp, _ = generate_and_save_otp(db, clean_email, purpose="signup")
-        send_otp_email(clean_email, otp, purpose="signup")
+        sent = send_otp_email(clean_email, otp, purpose="signup")
+        if not sent:
+            raise ValueError(
+                "Account created, but verification email could not be delivered. "
+                "Please verify your SMTP configuration in backend/.env."
+            )
 
         return user, otp
 
@@ -162,19 +167,34 @@ class AuthService:
         user = db.query(User).filter(User.email == clean_email).first()
 
         # Constant-time prevention against email enumeration timing
-        if not user or not user.password_hash:
+        if not user:
             # Perform dummy verify to equalize response time
             verify_password("dummy_password", "$2b$12$e80yq9gq09qy8e90qy8e09yq809ey809q")
             raise ValueError("Invalid email or password.")
+
+        if not user.password_hash:
+            raise ValueError(
+                "This account was registered using Google Sign-In or Email OTP and does not have a password set. "
+                "Please sign in with Google or Email OTP, or use 'Forgot password' to create a password."
+            )
 
         if not verify_password(request.password, user.password_hash):
             raise ValueError("Invalid email or password.")
 
         if not user.email_verified:
-            # Trigger OTP verification
-            otp, _ = generate_and_save_otp(db, clean_email, purpose="signup")
-            send_otp_email(clean_email, otp, purpose="signup")
-            raise ValueError("Please verify your email address. A new code has been sent.")
+            # Trigger OTP verification if cooldown permits
+            try:
+                otp, _ = generate_and_save_otp(db, clean_email, purpose="signup")
+                sent = send_otp_email(clean_email, otp, purpose="signup")
+                if not sent:
+                    raise ValueError(
+                        "Your email is not verified, and the verification email could not be sent. "
+                        "Please verify your SMTP configuration in backend/.env."
+                    )
+            except ValueError as ve:
+                if "wait" not in str(ve).lower():
+                    raise
+            raise ValueError("Please verify your email address. A verification code has been sent to your inbox.")
 
         user.last_login = utc_now()
         db.commit()
@@ -193,7 +213,12 @@ class AuthService:
         """
         clean_email = email.lower().strip()
         otp, cooldown = generate_and_save_otp(db, clean_email, purpose="login")
-        send_otp_email(clean_email, otp, purpose="login")
+        sent = send_otp_email(clean_email, otp, purpose="login")
+        if not sent:
+            raise RuntimeError(
+                "Failed to deliver sign-in verification code via email. "
+                "Please verify your SMTP configuration in backend/.env."
+            )
         return cooldown
 
     @staticmethod

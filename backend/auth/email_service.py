@@ -3,6 +3,7 @@ INSIGHT AI — Transactional Email Delivery Service
 Delivers OTP codes and verification messages with branded HTML templates.
 """
 import smtplib
+import ssl
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 from core.config import (
@@ -69,16 +70,23 @@ def send_otp_email(recipient_email: str, otp: str, purpose: str = "login") -> bo
     }
     subject = subject_map.get(purpose, "Your INSIGHT AI Verification Code")
 
-    # In development or if SMTP is not provided, log securely for local testing
+    # In development or if SMTP is deliberately unconfigured, log safe notice
     if not SMTP_HOST or not SMTP_USERNAME:
         logger.info(
-            f"[DEV EMAIL SERVICE] Simulated dispatch to {recipient_email}. "
-            f"Subject: '{subject}' | OTP Code: [{otp}]"
+            f"[DEV EMAIL SERVICE] Simulated dispatch to {recipient_email} (purpose: {purpose}). "
+            f"SMTP credentials are not configured in environment."
         )
         return True
 
     # Real SMTP delivery
     try:
+        clean_password = SMTP_PASSWORD.replace(" ", "").strip().strip('"').strip("'")
+        clean_username = SMTP_USERNAME.strip()
+
+        if not clean_password:
+            logger.error(f"Cannot deliver OTP to {recipient_email}: SMTP_PASSWORD is empty or invalid.")
+            return False
+
         msg = MIMEMultipart("alternative")
         msg["Subject"] = subject
         msg["From"] = EMAIL_FROM
@@ -93,21 +101,24 @@ def send_otp_email(recipient_email: str, otp: str, purpose: str = "login") -> bo
         msg.attach(text_part)
         msg.attach(html_part)
 
+        context = ssl.create_default_context()
+
         if SMTP_PORT == 465:
-            with smtplib.SMTP_SSL(SMTP_HOST, SMTP_PORT, timeout=10) as server:
-                server.login(SMTP_USERNAME, SMTP_PASSWORD)
+            with smtplib.SMTP_SSL(SMTP_HOST, SMTP_PORT, timeout=10, context=context) as server:
+                server.ehlo()
+                server.login(clean_username, clean_password)
                 server.sendmail(EMAIL_FROM, [recipient_email], msg.as_string())
         else:
             with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=10) as server:
-                server.starttls()
-                server.login(SMTP_USERNAME, SMTP_PASSWORD)
+                server.ehlo()
+                server.starttls(context=context)
+                server.ehlo()
+                server.login(clean_username, clean_password)
                 server.sendmail(EMAIL_FROM, [recipient_email], msg.as_string())
 
         logger.info(f"Successfully sent OTP email to {recipient_email}")
         return True
 
     except Exception as e:
-        logger.error(f"Failed to send email via SMTP: {e}")
-        # In dev mode, don't fail the user flow if external SMTP throws an error
-        logger.info(f"[DEV FALLBACK] OTP Code for {recipient_email}: [{otp}]")
-        return True
+        logger.error(f"Failed to send email via SMTP to {recipient_email}: {type(e).__name__} {e}")
+        return False

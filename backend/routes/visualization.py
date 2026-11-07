@@ -7,7 +7,7 @@ from schemas.visualization import VisualizeRequest, VisualizeResponse, ColumnGro
 from services.dataset_store import get_dataset
 from services.visualization_service import create_chart, get_column_groups
 from database.models import User
-from auth.dependencies import get_optional_user
+from auth.dependencies import get_current_user
 
 router = APIRouter()
 
@@ -15,11 +15,10 @@ router = APIRouter()
 @router.post("/visualize")
 def create_visualization(
     request: VisualizeRequest,
-    current_user: Optional[User] = Depends(get_optional_user),
+    current_user: User = Depends(get_current_user),
 ):
-    user_id = current_user.id if current_user else None
     try:
-        df = get_dataset(request.dataset_id, user_id=user_id)
+        df = get_dataset(request.dataset_id, user_id=current_user.id)
     except PermissionError as pe:
         raise HTTPException(403, detail=str(pe))
     except ValueError as exc:
@@ -44,11 +43,10 @@ def create_visualization(
 @router.get("/visualize/columns/{dataset_id}")
 def get_columns_by_type(
     dataset_id: str,
-    current_user: Optional[User] = Depends(get_optional_user),
+    current_user: User = Depends(get_current_user),
 ):
-    user_id = current_user.id if current_user else None
     try:
-        df = get_dataset(dataset_id, user_id=user_id)
+        df = get_dataset(dataset_id, user_id=current_user.id)
     except PermissionError as pe:
         raise HTTPException(403, detail=str(pe))
     except ValueError as exc:

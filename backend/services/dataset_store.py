@@ -42,11 +42,14 @@ def save_dataset(
     df: pd.DataFrame,
     filename: str,
     file_size: int,
-    user_id: Optional[str] = None,
+    user_id: str,
     session_id: Optional[str] = None,
     quality_score: float = 100.0,
 ) -> dict:
     """Persist DataFrame to parquet and store metadata in database associated with user_id."""
+    if not user_id:
+        raise ValueError("User authentication required to save a dataset.")
+
     path = _parquet_path(dataset_id)
     df.to_parquet(path, index=False)
 
@@ -73,17 +76,20 @@ def save_dataset(
         session.merge(record)
         session.commit()
 
-    logger.info(f"Saved dataset {dataset_id} for user {user_id or 'anon'} ({df.shape[0]}r × {df.shape[1]}c)")
+    logger.info(f"Saved dataset {dataset_id} for user {user_id} ({df.shape[0]}r × {df.shape[1]}c)")
     return _record_to_dict(record)
 
 
-def get_dataset(dataset_id: str, user_id: Optional[str] = None) -> pd.DataFrame:
-    """Load DataFrame from parquet, verifying user ownership if user_id is provided."""
+def get_dataset(dataset_id: str, user_id: str) -> pd.DataFrame:
+    """Load DataFrame from parquet, strictly verifying user ownership (fail-closed)."""
+    if not user_id:
+        raise PermissionError("Access denied: User authentication required.")
+
     with Session(_engine) as session:
         record = session.get(DatasetRecord, dataset_id)
         if not record:
             raise ValueError(f"Dataset '{dataset_id}' not found.")
-        if user_id and record.user_id and record.user_id != user_id:
+        if not record.user_id or record.user_id != user_id:
             raise PermissionError("Access denied: You do not have permission to view this dataset.")
 
     path = _parquet_path(dataset_id)
@@ -92,36 +98,42 @@ def get_dataset(dataset_id: str, user_id: Optional[str] = None) -> pd.DataFrame:
     return pd.read_parquet(path)
 
 
-def get_dataset_info(dataset_id: str, user_id: Optional[str] = None) -> dict:
-    """Return metadata dict for a dataset, validating ownership."""
+def get_dataset_info(dataset_id: str, user_id: str) -> dict:
+    """Return metadata dict for a dataset, strictly validating ownership (fail-closed)."""
+    if not user_id:
+        raise PermissionError("Access denied: User authentication required.")
+
     with Session(_engine) as session:
         record = session.get(DatasetRecord, dataset_id)
         if not record:
             raise ValueError(f"Dataset '{dataset_id}' not found.")
-        if user_id and record.user_id and record.user_id != user_id:
+        if not record.user_id or record.user_id != user_id:
             raise PermissionError("Access denied: You do not have permission to view this dataset.")
         return _record_to_dict(record)
 
 
-def list_datasets(user_id: Optional[str] = None, session_id: Optional[str] = None) -> list[dict]:
-    """Return dataset metadata filtered by user_id and session_id."""
+def list_datasets(user_id: str, session_id: Optional[str] = None) -> list[dict]:
+    """Return dataset metadata strictly filtered by user_id."""
+    if not user_id:
+        return []
     with Session(_engine) as session:
-        query = session.query(DatasetRecord)
-        if user_id:
-            query = query.filter(DatasetRecord.user_id == user_id)
+        query = session.query(DatasetRecord).filter(DatasetRecord.user_id == user_id)
         if session_id:
             query = query.filter(DatasetRecord.session_id == session_id)
         records = query.order_by(DatasetRecord.upload_time.desc()).all()
         return [_record_to_dict(r) for r in records]
 
 
-def delete_dataset(dataset_id: str, user_id: Optional[str] = None) -> bool:
-    """Remove parquet file and metadata with ownership check."""
+def delete_dataset(dataset_id: str, user_id: str) -> bool:
+    """Remove parquet file and metadata with strict ownership check (fail-closed)."""
+    if not user_id:
+        raise PermissionError("Access denied: User authentication required.")
+
     with Session(_engine) as session:
         record = session.get(DatasetRecord, dataset_id)
         if not record:
             return False
-        if user_id and record.user_id and record.user_id != user_id:
+        if not record.user_id or record.user_id != user_id:
             raise PermissionError("Access denied: You do not have permission to delete this dataset.")
 
         session.delete(record)
@@ -131,5 +143,5 @@ def delete_dataset(dataset_id: str, user_id: Optional[str] = None) -> bool:
     if path.exists():
         path.unlink()
 
-    logger.info(f"Deleted dataset {dataset_id}")
+    logger.info(f"Deleted dataset {dataset_id} by user {user_id}")
     return True

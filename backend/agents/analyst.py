@@ -258,9 +258,10 @@ RESPONSE FORMAT (always structure like this):
 
 
 class DataAnalystAgent:
-    def __init__(self, df: pd.DataFrame, session_id: str = "default"):
+    def __init__(self, df: pd.DataFrame, session_id: str = "default", user_id: str = "anonymous"):
         self.df = df
         self.session_id = session_id
+        self.user_id = user_id
         self.last_chart_json: str | None = None
 
     def _execute_tool(self, name: str, args: dict) -> dict:
@@ -367,7 +368,7 @@ class DataAnalystAgent:
 
     def _build_messages(self, question: str) -> list[dict]:
         """Combine session history + new question into messages list."""
-        history = memory_store.get_messages(self.session_id)
+        history = memory_store.get_messages(self.session_id, user_id=self.user_id)
         system = {"role": "system", "content": _build_system_prompt(self.df)}
         messages = [system] + history + [{"role": "user", "content": question}]
         return messages
@@ -398,7 +399,7 @@ class DataAnalystAgent:
                     {"role": "user",      "content": question},
                     {"role": "assistant", "content": answer},
                 ]
-                memory_store.append_messages(self.session_id, new_turns)
+                memory_store.append_messages(self.session_id, new_turns, user_id=self.user_id)
                 return {
                     "answer":        answer,
                     "chart":         self.last_chart_json,
@@ -500,7 +501,7 @@ class DataAnalystAgent:
             {"role": "user",      "content": question},
             {"role": "assistant", "content": full_answer},
         ]
-        memory_store.append_messages(self.session_id, new_turns)
+        memory_store.append_messages(self.session_id, new_turns, user_id=self.user_id)
 
         yield {"done": True}
 

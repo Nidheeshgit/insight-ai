@@ -16,11 +16,13 @@ def save_analysis(
     session_id: str,
     question: str,
     answer: str,
-    user_id: Optional[str] = None,
+    user_id: str,
     chart: Optional[str] = None,
     key_findings: Optional[list[str]] = None,
     analysis_type: str = "general",
 ) -> str:
+    if not user_id:
+        raise ValueError("User ID is required to save analysis.")
     aid = str(uuid.uuid4())
     record = AnalysisRecord(
         analysis_id=aid,
@@ -41,15 +43,16 @@ def save_analysis(
 
 
 def get_history(
-    user_id: Optional[str] = None,
+    user_id: str,
     session_id: Optional[str] = None,
     dataset_id: Optional[str] = None,
     limit: int = 50,
 ) -> list[dict]:
+    """Return analysis history strictly isolated to the authenticated user."""
+    if not user_id:
+        return []
     with Session(_engine) as session:
-        q = session.query(AnalysisRecord)
-        if user_id:
-            q = q.filter(AnalysisRecord.user_id == user_id)
+        q = session.query(AnalysisRecord).filter(AnalysisRecord.user_id == user_id)
         if session_id:
             q = q.filter(AnalysisRecord.session_id == session_id)
         if dataset_id:
