@@ -477,13 +477,14 @@ Additional submission materials can include application screenshots, a short dem
 ---
 
 ## 👨‍💻 Author
+Nidheesh Reddy
+
+AI Engineer | Python Developer | AI/ML Enthusiast
 
 **INSIGHT AI**
 
 *An AI-powered data analyst built to make data exploration easier, faster, and more accessible.*
 
----
 
-## 📄 License
 
-Add your preferred open-source license before distributing this project publicly.
+
