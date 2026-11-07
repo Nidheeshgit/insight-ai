@@ -1,114 +1,207 @@
-# INSIGHT AI — Production-Grade AI Data Analyst
+# INSIGHT AI — AI-Powered Data Analyst
 
 > **Your data, understood.**  
-> *Turn raw datasets into meaningful decisions.*
+> *Upload your data. Ask questions. Discover insights.*
 
 ---
 
 ## 🌟 Overview
 
-**INSIGHT AI** is a complete, enterprise-grade, autonomous AI Data Analyst SaaS application with production authentication and strict multi-user data isolation. Users upload CSV or Excel spreadsheets and explore their data through conversational inquiries, automated data quality scoring, statistical anomaly scans, and full DuckDB-powered SQL execution.
+**INSIGHT AI** is an AI-powered data analysis application that allows users to upload CSV and Excel datasets and explore them through natural-language conversations.
 
-Unlike simple wrapper chatbots, INSIGHT AI behaves like a seasoned principal data scientist:
-- **Zero Hallucinated Numbers**: All numerical metrics, aggregations, and trends are calculated directly by deterministic Python (Pandas/NumPy) and DuckDB vector engines.
-- **Strictly Controlled Tool Calling**: The Groq agent (Llama 3.3 70B) inspects the actual dataset schema, invokes structured tools with validated Pydantic schemas, and synthesizes answers based only on verified computation outputs.
-- **Enterprise Authentication & Multi-Tenant Isolation**: Complete authentication module supporting Google Sign-In, 6-digit Email OTP, and Email/Password with Argon2/bcrypt hashing, rotating refresh tokens, and strict ownership validation on every dataset.
-- **No Arbitrary `exec()`**: No dangerous dynamic Python execution. Every calculation runs through isolated, whitelisted analytical primitives.
-- **Real-Time Streaming**: Token-by-token reasoning streamed over Server-Sent Events (SSE) alongside dynamic Plotly visualizations.
+Instead of manually writing queries or navigating complex spreadsheets, users can ask questions, generate visualizations, identify anomalies, inspect data quality, and discover meaningful business insights.
 
----
+INSIGHT AI combines deterministic data-processing tools with an LLM-powered analytical assistant to make data exploration more accessible and explainable.
 
-## 🔐 Authentication Module
+### What makes INSIGHT AI different?
 
-INSIGHT AI provides three enterprise authentication methods:
-
-### 1. Google OAuth 2.0 / OpenID Connect
-- Official Google Identity Services integration.
-- Backend token verification using `google.oauth2.id_token.verify_oauth2_token`.
-- Automatically provisions user accounts with verified email, name, and profile picture.
-- Seamless one-click sign-in for existing users.
-
-### 2. Passwordless 6-Digit Email OTP
-- Secure 6-digit cryptographically generated one-time code (`secrets.randbelow`).
-- Stored as a salted SHA-256 hash — **raw OTP is never stored or exposed in logs/responses**.
-- 5-minute time-to-live (TTL).
-- 60-second cooldown rate limit between resends.
-- Maximum 5 failed attempts before code invalidation.
-- Immediate invalidation on successful verification (replay protection).
-- Transactional delivery via SMTP (HTML branded email) with development simulated logging fallback.
-
-### 3. Email & Password Authentication
-- Salted bcrypt password hashing with cost factor 12.
-- Password complexity enforcement (minimum 8 characters, letters, and numbers).
-- Email verification via OTP required before password login is activated.
-- Account enumeration protection (generic response times and messages for invalid credentials and password reset).
-- Secure password reset flow utilizing verified OTP verification.
-
-### 4. Session & Multi-User Data Isolation
-- Short-lived JWT access tokens (30 minutes) + Rotating refresh token sessions (7 days) stored in secure HttpOnly SameSite cookies.
-- Complete revocation upon sign out.
-- **Strict Multi-User Isolation**: Every dataset and analysis history is linked to `user_id`. Attempting to access, query, or delete another user's dataset results in an immediate **403 Forbidden** error.
+- **Data-backed answers:** Numerical calculations and aggregations are performed using Python data-processing libraries and DuckDB rather than relying on the LLM to calculate results.
+- **Structured AI tool calling:** The Groq-powered AI assistant can inspect dataset information and use analytical tools to answer user questions.
+- **Interactive data exploration:** Users can explore datasets through natural-language questions, SQL queries, and visualizations.
+- **Multi-user authentication:** Supports Google Sign-In, Email OTP, and Email/Password authentication.
+- **Session-based conversations:** Maintains conversational context during an analysis session.
+- **Explainable analysis:** Provides explanations for analytical results, data-quality issues, and detected anomalies.
 
 ---
 
-## 🎨 Color Architecture (Design Philosophy)
+## ✨ Key Features
 
-> **TWO COLORS DO 90% OF THE WORK. ONE UNEXPECTED COLOR DOES THE REMAINING 10%.**
+### 1. AI-Powered Natural Language Analysis
 
-- **Primary Canvas (90%)**:
-  - **Navy** (`#17243A`): Dominant background for navigation, deep contrast typography, structure.
-  - **Creamy Ivory** (`#F5F0E6`): Core application surface, soft on the eyes, premium tactile warmth.
-- **Secondary Analytical Support**:
-  - **Forest Green** (`#183F35`): Trust markers, high data quality scores, positive analytical cards.
-  - **Beige** (`#E9DFC9`): Subtle structural borders, card dividers, table headers.
-- **Unexpected Accents (10%)**:
-  - **Coral** (`#F07868`): Primary calls-to-action, active highlights, AI agent sparks, anomaly callouts.
-  - **Electric Purple** (`#9857F5`): SQL workspace syntax highlights, distribution chips, secondary tags.
+Ask questions about uploaded datasets using everyday language.
+
+Example questions:
+
+- Which region has the highest revenue?
+- What are the monthly sales trends?
+- Which products are underperforming?
+- Show the top five customers by revenue.
+- Compare revenue across different categories.
+- Identify unusual values in the dataset.
+
+The AI assistant uses structured analytical tools to retrieve and process relevant data before generating responses.
+
+### 2. CSV and Excel Upload
+
+- Upload CSV and Excel files.
+- Support multiple datasets.
+- Drag-and-drop file upload interface.
+- File validation and dataset preview.
+- Maximum upload size configurable through environment variables.
+- Parquet-based storage for uploaded datasets.
+
+### 3. AI Agent with Tool Calling
+
+INSIGHT AI uses Groq Cloud API with the Llama 3.3 70B model.
+
+The analytical workflow includes:
+
+1. Understand the user's question.
+2. Inspect available dataset information.
+3. Select an appropriate analytical tool.
+4. Execute the calculation using Python or DuckDB.
+5. Process the tool output.
+6. Generate a natural-language explanation.
+
+The LLM interprets questions and coordinates analytical tools, while numerical results are computed by the underlying data-processing libraries.
+
+### 4. Interactive SQL Workspace
+
+- Execute analytical SQL queries using DuckDB.
+- Generate SQL queries from natural-language instructions.
+- Explore uploaded datasets using SQL.
+- Display query results in a structured format.
+
+### 5. Explainable Anomaly Detection
+
+INSIGHT AI provides statistical anomaly detection using:
+
+- Interquartile Range (IQR).
+- Z-score analysis.
+
+The application identifies unusual observations and provides explanations based on statistical deviations.
+
+### 6. Automated Data Quality Analysis
+
+Evaluate dataset quality through:
+
+- Missing-value detection.
+- Duplicate record analysis.
+- Column cardinality checks.
+- Data hygiene indicators.
+- Overall data-quality score.
+- Recommendations for improving dataset quality.
+
+### 7. Data Visualization Studio
+
+Generate interactive charts to understand patterns and relationships in datasets.
+
+Supported chart types:
+
+| Chart | Purpose |
+|---|---|
+| Bar Chart | Compare categorical values |
+| Horizontal Bar | Compare categories with long labels |
+| Line Chart | Analyze trends over time |
+| Pie Chart | Understand category proportions |
+| Scatter Plot | Explore relationships between variables |
+| Histogram | Examine data distributions |
+| Box Plot | Understand spread and outliers |
+
+Visualizations are generated using Plotly.
+
+### 8. Conversation Context
+
+- Maintain conversational context during an analysis session.
+- Ask follow-up questions about previously analyzed data.
+- Use session-specific analytical memory.
+
+---
+
+## 🔐 Authentication and Security
+
+INSIGHT AI includes an authentication module with three sign-in methods.
+
+### Google Sign-In
+
+- Google Identity Services integration.
+- Backend verification of Google ID tokens.
+- User account provisioning using verified identity information.
+
+### Email OTP Authentication
+
+- Cryptographically generated six-digit OTP.
+- OTP stored as a hash rather than raw text.
+- Five-minute OTP expiration.
+- Sixty-second resend cooldown.
+- Maximum five failed verification attempts.
+- OTP invalidation after successful verification.
+- SMTP-based email delivery.
+
+### Email and Password Authentication
+
+- Password hashing using bcrypt with cost factor 12.
+- Password complexity validation.
+- Email verification through OTP.
+- Password reset using OTP verification.
+- Support for setting an initial password on eligible passwordless accounts.
+
+### Session Management
+
+- JWT-based access tokens.
+- Short-lived access-token sessions.
+- Refresh-token rotation.
+- HttpOnly and SameSite cookie-based session handling.
+- Sign-out and session revocation.
+
+### Multi-User Data Isolation
+
+The backend uses authenticated user identity and dataset ownership checks to restrict access to user-specific data.
+
+Protected analytical operations validate dataset ownership before allowing access, modification, or deletion.
+
+**Security note:** Security hardening is ongoing. The DuckDB SQL execution layer still requires additional protection against external-file access before the application should be exposed to untrusted users or deployed publicly.
 
 ---
 
 ## 🏗️ System Architecture
 
 ```text
-       React + Vite Frontend (TypeScript + Tailwind)
-                            │
-               HTTP / REST & SSE Streaming
-                            ▼
-               FastAPI Production Backend
-                            │
-             ┌──────────────┼──────────────┐
-             ▼              ▼              ▼
-       Groq AI Agent    Auth Engine    DuckDB Engine
-   (Tool/Function Call) (JWT/OTP/OAuth) (Vector SQL)
-             │              │              │
-    ┌────────┴────────┐     ▼              ▼
-    ▼                 ▼  User Session   SQLite Metadata
-Pandas / NumPy    Plotly (Rotating)    (Parquet mapping)
- (Calculations)    (Visuals)
+                 React + TypeScript + Vite
+                           |
+                    REST API / SSE
+                           |
+                    FastAPI Backend
+                           |
+          +----------------+----------------+
+          |                |                |
+      Auth Module      AI Analyst       Data Services
+          |                |                |
+      JWT / OTP         Groq LLM        Pandas / NumPy
+      Google Login      Tool Calling         |
+          |                |              DuckDB
+          +----------------+----------------+
+                           |
+                    SQLite Metadata
+                           |
+                    Parquet Storage
+                           |
+                  Plotly Visualizations
 ```
 
----
+### Architecture Components
 
-## 🚀 Key Modules & Capabilities
-
-1. **Authentication Screens**:
-   - `/login`: Tabbed interface for Password and Email OTP, Google Sign-In, show/hide password, and links to signup/forgot-password.
-   - `/signup`: Full name, email, password complexity check, terms confirmation, Google Sign-In.
-   - `/verify-otp`: 6 individual auto-advancing digit boxes, paste support, 60s cooldown timer, invalid/expired states.
-   - `/forgot-password`: Dual-step reset flow (send OTP -> enter OTP + new password).
-2. **AI Analyst Workspace**:
-   - Natural language inquiries answered with deterministic calculations and Plotly charts.
-   - Multi-turn conversational memory with Groq Llama 3.3 70B.
-3. **Multi-Dataset & Parquet Persistence**:
-   - Drag-and-drop CSV/XLSX/XLS up to 50MB. Columnar Parquet disk storage.
-4. **DuckDB SQL Workspace**:
-   - Millisecond-speed columnar queries with read-only AST firewall and AI SQL synthesis.
-5. **Explainable Anomaly Detection**:
-   - Dual algorithm (IQR & Z-score) with deviation explanations and outlier scatter charts.
-6. **Automated Data Quality Audit**:
-   - 0–100% health scoring with missingness ratios, cardinality traps, and hygiene tips.
-7. **Visualizations Studio**:
-   - 7 chart types (Bar, Horizontal Bar, Line, Pie, Scatter, Histogram, Box plot) using custom brand color sequence.
+| Component | Responsibility |
+|---|---|
+| React Frontend | User interface and data exploration |
+| FastAPI Backend | API endpoints and application logic |
+| Authentication Module | User identity, sessions, and access control |
+| Groq LLM | Natural-language understanding and tool selection |
+| Pandas / NumPy | Data processing and numerical calculations |
+| DuckDB | Analytical SQL execution |
+| SQLite | User and application metadata |
+| Parquet | Columnar dataset persistence |
+| Plotly | Interactive data visualization |
 
 ---
 
@@ -116,70 +209,281 @@ Pandas / NumPy    Plotly (Rotating)    (Parquet mapping)
 
 | Layer | Technologies |
 |---|---|
-| **Frontend** | React 18, TypeScript, Vite, Tailwind CSS, Plotly.js, Lucide React, Zustand, Axios, Google Identity Services |
-| **Backend** | Python 3.11, FastAPI, Pydantic v2, PyJWT, bcrypt, google-auth, SQLAlchemy, Pandas, NumPy, Scipy |
-| **Analytical DB** | DuckDB (embedded vectorized SQL engine) |
-| **Metadata DB** | SQLite (`insight_ai_meta.db`) |
-| **AI / LLM** | Groq Cloud API (`llama-3.3-70b-versatile` / tool calling) |
-| **Containers** | Docker, Docker Compose, Nginx |
+| Frontend | React 18, TypeScript, Vite, Tailwind CSS |
+| UI and State | Zustand, Lucide React, Axios |
+| Visualization | Plotly.js |
+| Backend | Python 3.11, FastAPI, Pydantic v2 |
+| Data Processing | Pandas, NumPy, SciPy |
+| Analytical Database | DuckDB |
+| Metadata Database | SQLite, SQLAlchemy |
+| AI / LLM | Groq Cloud API, Llama 3.3 70B |
+| Authentication | JWT, bcrypt, Google Identity Services, Email OTP |
+| Storage | Parquet |
+| Testing | Pytest |
 
 ---
 
-## 🏁 Quickstart & Installation
+## 📂 Project Structure
 
-### 1. Backend Setup
+The repository is organized into separate frontend and backend applications.
+
+```text
+insight-ai/
+│
+├── backend/
+│   ├── agents/
+│   ├── auth/
+│   ├── routes/
+│   ├── services/
+│   ├── tests/
+│   ├── main.py
+│   ├── requirements.txt
+│   └── .env.example
+│
+├── frontend/
+│   ├── src/
+│   │   ├── components/
+│   │   └── ...
+│   ├── index.html
+│   ├── package.json
+│   └── .env.example
+│
+├── .gitignore
+├── pytest.ini
+└── README.md
+```
+
+---
+
+## 🚀 Installation and Setup
+
+### Prerequisites
+
+Install the following before running the project:
+
+- Python 3.11
+- Node.js and npm
+- Git
+- Groq API key
+- Google OAuth Client ID (for Google Sign-In)
+- Gmail App Password (for SMTP-based OTP delivery)
+
+### 1. Clone the Repository
+
 ```bash
+git clone https://github.com/Nidheeshgit/insight-ai.git
+cd insight-ai
+```
+
+### 2. Backend Setup
+
+Open a terminal:
+
+```cmd
 cd backend
-
-# Create & activate a virtual environment
 python -m venv venv
-.\venv\Scripts\activate   # Windows
-# source venv/bin/activate # Linux/macOS
-
-# Install dependencies
+venv\Scripts\activate
 pip install -r requirements.txt
+```
 
-# Run the backend
+For Linux/macOS:
+
+```bash
+source venv/bin/activate
+pip install -r requirements.txt
+```
+
+### 3. Configure Backend Environment Variables
+
+Create a `.env` file inside the `backend` directory using the provided `.env.example` as a template.
+
+Configure the required values:
+
+```env
+GROQ_API_KEY=your_groq_api_key
+GROQ_MODEL=llama-3.3-70b-versatile
+
+GOOGLE_CLIENT_ID=your_google_client_id
+
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USERNAME=your_email@gmail.com
+SMTP_PASSWORD=your_gmail_app_password
+EMAIL_FROM=INSIGHT AI <your_email@gmail.com>
+
+JWT_SECRET_KEY=generate_a_secure_random_secret
+ACCESS_TOKEN_EXPIRE_MINUTES=30
+REFRESH_TOKEN_EXPIRE_DAYS=7
+COOKIE_SECURE=false
+
+DATABASE_URL=sqlite:///insight_ai_meta.db
+MAX_FILE_SIZE_MB=50
+
+FRONTEND_URL=http://localhost:5173
+BACKEND_URL=http://localhost:8000
+```
+
+Use your own credentials. Never commit `.env` files or expose API keys, passwords, or secret tokens in the repository.
+
+### 4. Start the Backend
+
+```cmd
 uvicorn main:app --reload --port 8000
 ```
-Swagger API docs: `http://localhost:8000/docs`
 
-### 2. Frontend Setup
-```bash
+Backend API:
+
+`http://localhost:8000`
+
+Interactive API documentation:
+
+`http://localhost:8000/docs`
+
+### 5. Frontend Setup
+
+Open a second terminal:
+
+```cmd
 cd frontend
-
-# Install dependencies
 npm install
+```
 
-# Start Vite dev server
+Create the frontend `.env` file using the frontend environment example.
+
+Configure:
+
+```env
+VITE_API_URL=http://localhost:8000
+VITE_GOOGLE_CLIENT_ID=your_google_client_id
+```
+
+The Google Client ID must match the backend configuration.
+
+### 6. Start the Frontend
+
+```cmd
 npm run dev
 ```
-Dashboard: `http://localhost:5173`
+
+Frontend application:
+
+`http://localhost:5173`
 
 ---
 
 ## 🧪 Automated Testing
 
-INSIGHT AI includes an extensive test suite with **43 passing unit and integration tests**:
+The project includes automated backend tests covering authentication, data analysis, SQL operations, visualization, and other application functionality.
 
-```bash
+**Latest verified test result: 59 passed, 2 warnings.**
+
+Run the test suite from the backend directory:
+
+```cmd
 cd backend
 python -m pytest tests/ -v
 ```
 
-Test coverage includes:
-- `tests/test_auth.py`:
-  - Signup flow & email OTP generation
-  - Duplicate email rejection
-  - Password complexity validation
-  - OTP verification, expiration, attempt limits, and resend cooldowns
-  - Password login & invalid credential rejection
-  - Passwordless email OTP authentication
-  - Password reset through OTP
-  - Protected route token verification
-  - **Multi-user dataset isolation & cross-account 403 authorization defense**
-- `tests/test_upload.py`: File parsing, preview, metadata persistence, deletion
-- `tests/test_quality.py`: Hygiene index, missingness ratios, duplicate audits
-- `tests/test_anomaly.py`: IQR and Z-score outlier classification
-- `tests/test_sql.py`: Safe SELECT execution, AST keyword firewall, SQL synthesis
-- `tests/test_visualization.py`: 7 chart generation types & column classification
+### Test Coverage
+
+| Test Module | Coverage |
+|---|---|
+| `test_auth.py` | Signup, OTP, password authentication, password reset, token verification |
+| `test_upload.py` | File upload, parsing, preview, and deletion |
+| `test_quality.py` | Data-quality scoring and missing-value checks |
+| `test_anomaly.py` | IQR and Z-score anomaly detection |
+| `test_sql.py` | SQL execution and query validation |
+| `test_visualization.py` | Chart generation and column classification |
+| `test_crit01_bola.py` | Dataset ownership and cross-user access protection |
+
+*Test results may vary depending on the environment and configuration.*
+
+---
+
+## 💡 Example Use Cases
+
+After uploading a dataset, users can ask:
+
+**Business Analysis**
+- Which region generated the highest revenue?
+- What are the top five products by sales?
+- Which customers contribute the most revenue?
+
+**Trend Analysis**
+- Show monthly revenue trends.
+- Compare sales across categories.
+- Identify periods of declining performance.
+
+**Data Quality**
+- Are there missing values?
+- Find duplicate records.
+- Give me an overall data-quality report.
+
+**Anomaly Detection**
+- Detect unusual revenue values.
+- Identify outliers using IQR.
+- Explain why a record was flagged.
+
+**SQL and Visualization**
+- Generate a SQL query for total revenue by region.
+- Create a bar chart comparing categories.
+- Plot monthly sales trends.
+
+---
+
+## ⚠️ Known Limitations
+
+- Analytical accuracy depends on dataset quality, column interpretation, and the correctness of the selected analytical operations.
+- LLM-generated explanations may still require human verification.
+- SQL execution security requires further hardening before untrusted public use.
+- SMTP and external API integrations require valid credentials and network access.
+- Performance depends on dataset size and available system resources.
+
+---
+
+## 🔮 Future Improvements
+
+Potential future enhancements include:
+
+- Advanced SQL security and query sandboxing.
+- Forecasting and predictive analytics.
+- Automated dashboard generation.
+- Advanced multi-dataset relationships and joins.
+- Improved anomaly detection techniques.
+- Streaming response improvements.
+- Caching and performance optimization.
+- Authentication rate limiting.
+- Observability and structured application logging.
+- Docker-based deployment.
+- Cloud deployment and scalable storage.
+- Evaluation framework for AI-generated analytical responses.
+
+---
+
+## 📦 Deliverables
+
+The project repository includes:
+
+- Frontend source code.
+- Backend source code.
+- Authentication implementation.
+- AI analytical agent and tool integrations.
+- Data-processing and visualization modules.
+- Automated backend tests.
+- Environment configuration examples.
+
+Additional submission materials can include application screenshots, a short demonstration video, and an architecture diagram.
+
+---
+
+## 👨‍💻 Author
+
+**INSIGHT AI**
+
+*An AI-powered data analyst built to make data exploration easier, faster, and more accessible.*
+
+---
+
+## 📄 License
+
+Add your preferred open-source license before distributing this project publicly.
