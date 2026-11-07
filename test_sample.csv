@@ -1,0 +1,8 @@
+Region,Revenue,Units,Category
+North,50000,100,Tech
+South,30000,80,Retail
+East,70000,150,Tech
+West,20000,60,Finance
+North,60000,120,Retail
+South,40000,90,Finance
+Central,950000,20,Outlier

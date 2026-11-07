@@ -1,0 +1,60 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    @apply bg-ivory text-navy font-sans antialiased;
+    font-feature-settings: 'cv11', 'ss01';
+  }
+  ::-webkit-scrollbar       { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { @apply bg-beige rounded-full; }
+  ::-webkit-scrollbar-thumb:hover { @apply bg-navy/20; }
+}
+
+@layer components {
+  /* ── Cards ─────────────────────────── */
+  .card        { @apply bg-white border border-beige rounded-xl shadow-card; }
+  .card-hover  { @apply card hover:shadow-card-md transition-shadow duration-200; }
+  .card-forest { @apply bg-forest text-ivory border border-forest/60 rounded-xl shadow-card; }
+  .card-navy   { @apply bg-navy text-ivory border border-navy/60 rounded-xl shadow-card; }
+
+  /* ── Buttons ───────────────────────── */
+  .btn         { @apply inline-flex items-center gap-2 px-4 py-2 rounded-lg font-medium text-sm transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed; }
+  .btn-primary { @apply btn bg-navy text-ivory hover:bg-navy/90 shadow-sm; }
+  .btn-coral   { @apply btn bg-coral text-white hover:bg-coral/90 shadow-sm; }
+  .btn-purple  { @apply btn bg-purple text-white hover:bg-purple/90 shadow-sm; }
+  .btn-ghost   { @apply btn text-navy/70 hover:text-navy hover:bg-navy/5; }
+  .btn-outline { @apply btn border border-beige text-navy hover:bg-beige/50; }
+  .btn-sm      { @apply text-xs px-3 py-1.5 rounded-md; }
+  .btn-icon    { @apply inline-flex items-center justify-center w-9 h-9 rounded-lg transition-all duration-200; }
+
+  /* ── Inputs ────────────────────────── */
+  .input       { @apply bg-white border border-beige rounded-lg px-3 py-2 text-navy text-sm placeholder-navy/40 focus:outline-none focus:ring-2 focus:ring-navy/15 focus:border-navy/40 transition-all; }
+  .textarea    { @apply input resize-none; }
+  .select      { @apply input cursor-pointer; }
+
+  /* ── Badges ────────────────────────── */
+  .badge       { @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium; }
+  .badge-navy  { @apply badge bg-navy/10 text-navy; }
+  .badge-coral { @apply badge bg-coral/15 text-coral; }
+  .badge-green { @apply badge bg-forest/10 text-forest; }
+  .badge-beige { @apply badge bg-beige text-navy/70; }
+
+  /* ── Typography ────────────────────── */
+  .heading-xl  { @apply text-4xl font-semibold tracking-tight text-navy; }
+  .heading-lg  { @apply text-2xl font-semibold text-navy; }
+  .heading-md  { @apply text-lg font-semibold text-navy; }
+  .heading-sm  { @apply text-sm font-semibold text-navy; }
+  .text-muted  { @apply text-navy/55; }
+  .text-label  { @apply text-xs font-medium text-navy/50 uppercase tracking-wider; }
+
+  /* ── Layout ────────────────────────── */
+  .page-padding { @apply px-6 py-6; }
+  .section-title { @apply heading-md mb-4; }
+  .divider      { @apply border-t border-beige; }
+}
