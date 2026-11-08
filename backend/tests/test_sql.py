@@ -69,3 +69,27 @@ def test_execute_nonexistent_dataset(client):
         "session_id": "test",
     })
     assert resp.status_code == 404
+
+
+def test_validate_blocked_read_csv(client):
+    resp = client.post("/api/sql/validate", json={"sql": "SELECT * FROM read_csv('test.csv')"})
+    data = resp.json()
+    assert data["safe"] is False
+    assert "read_csv" in data["error"].lower()
+
+
+def test_validate_blocked_read_parquet(client):
+    resp = client.post("/api/sql/validate", json={"sql": "SELECT * FROM read_parquet('/etc/passwd')"})
+    data = resp.json()
+    assert data["safe"] is False
+    assert "read_parquet" in data["error"].lower()
+
+
+def test_execute_blocked_file_read(client, uploaded_dataset_id):
+    resp = client.post("/api/sql/execute", json={
+        "dataset_id": uploaded_dataset_id,
+        "sql": "SELECT * FROM read_csv('secrets.csv')",
+        "session_id": "test",
+    })
+    assert resp.status_code == 422
+

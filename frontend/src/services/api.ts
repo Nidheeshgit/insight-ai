@@ -33,8 +33,16 @@ export const getAuthToken = (): string | null => {
   return inMemoryToken;
 };
 
+export const getApiBaseUrl = (): string => {
+  const envUrl = import.meta.env.VITE_API_URL;
+  if (envUrl !== undefined && envUrl !== '') {
+    return envUrl;
+  }
+  return import.meta.env.DEV ? 'http://localhost:8000' : '';
+};
+
 const API = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8000',
+  baseURL: getApiBaseUrl(),
   timeout: 120000,
   withCredentials: true, // Send HttpOnly cookies for refresh token & access token
 });
@@ -66,7 +74,7 @@ API.interceptors.response.use(
       originalRequest._retry = true;
       try {
         const refreshRes = await axios.post<AuthResponse>(
-          `${import.meta.env.VITE_API_URL || 'http://localhost:8000'}/api/auth/refresh`,
+          `${getApiBaseUrl()}/api/auth/refresh`,
           {},
           { withCredentials: true }
         );

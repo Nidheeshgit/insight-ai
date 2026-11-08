@@ -17,11 +17,13 @@ if DUCKDB_PATH and DUCKDB_PATH != ":memory:":
     except Exception:
         pass
 
-# SQL keywords that are never allowed
+# SQL keywords and functions that are never allowed
 _BLOCKED = re.compile(
     r"\b(INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|TRUNCATE|EXEC|EXECUTE"
     r"|PRAGMA|ATTACH|DETACH|COPY|LOAD|IMPORT|EXPORT|CALL|BEGIN|COMMIT"
-    r"|ROLLBACK|GRANT|REVOKE)\b",
+    r"|ROLLBACK|GRANT|REVOKE"
+    r"|READ_CSV|READ_CSV_AUTO|READ_PARQUET|READ_JSON|READ_JSON_AUTO|READ_TEXT|READ_BLOB"
+    r"|SCAN_PARQUET|GLOB)\b",
     re.IGNORECASE,
 )
 
@@ -55,7 +57,7 @@ def execute_safe_sql(df: pd.DataFrame, sql: str, table_name: str = "dataset") ->
         raise ValueError(err or "Unsafe SQL detected.")
 
     # Replace generic table references with actual table name
-    con = duckdb.connect()
+    con = duckdb.connect(config={"enable_external_access": False})
     try:
         con.register(table_name, df)
         t0 = time.perf_counter()

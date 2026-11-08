@@ -1,4 +1,5 @@
 import { useState, useCallback } from 'react';
+import { getApiBaseUrl } from '../services/api';
 
 export function useStream() {
   const [isStreaming, setIsStreaming] = useState(false);
@@ -14,7 +15,7 @@ export function useStream() {
       }
     ) => {
       setIsStreaming(true);
-      const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+      const baseUrl = getApiBaseUrl();
 
       try {
         const response = await fetch(`${baseUrl}/api/analyze/stream`, {
