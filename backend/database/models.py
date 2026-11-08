@@ -6,7 +6,18 @@ from sqlalchemy import (
     create_engine, Column, String, Integer, Float, Boolean, Text, DateTime, ForeignKey, Index
 )
 from sqlalchemy.orm import DeclarativeBase, sessionmaker, relationship
+from pathlib import Path
+from sqlalchemy.engine.url import make_url
 from core.config import DATABASE_URL
+
+# Ensure SQLite parent directory exists before engine initialization
+if "sqlite" in DATABASE_URL:
+    try:
+        _db_url = make_url(DATABASE_URL)
+        if _db_url.database and _db_url.database != ":memory:":
+            Path(_db_url.database).parent.mkdir(parents=True, exist_ok=True)
+    except Exception:
+        pass
 
 engine = create_engine(
     DATABASE_URL,

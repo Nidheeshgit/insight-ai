@@ -41,8 +41,11 @@ app.add_middleware(
 
 @app.on_event("startup")
 async def startup_event():
-    STORAGE_DIR.mkdir(exist_ok=True)
-    LOGS_DIR.mkdir(exist_ok=True)
+    try:
+        STORAGE_DIR.mkdir(parents=True, exist_ok=True)
+        LOGS_DIR.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        pass
     # Ensure database tables exist
     Base.metadata.create_all(engine)
     logger.info("🚀 INSIGHT AI backend with Auth initialized")

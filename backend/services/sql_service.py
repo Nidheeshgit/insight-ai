@@ -6,8 +6,16 @@ import re
 import time
 import duckdb
 import pandas as pd
+from pathlib import Path
 from core.config import DUCKDB_PATH
 from core.logging_config import logger
+
+# Ensure DuckDB parent directory exists before database access
+if DUCKDB_PATH and DUCKDB_PATH != ":memory:":
+    try:
+        Path(DUCKDB_PATH).parent.mkdir(parents=True, exist_ok=True)
+    except Exception:
+        pass
 
 # SQL keywords that are never allowed
 _BLOCKED = re.compile(

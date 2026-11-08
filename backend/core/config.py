@@ -10,11 +10,20 @@ env_path = Path(__file__).resolve().parent.parent / ".env"
 load_dotenv(dotenv_path=env_path)
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-STORAGE_DIR = BASE_DIR / "storage"
-LOGS_DIR = BASE_DIR / "logs"
 
-STORAGE_DIR.mkdir(exist_ok=True)
-LOGS_DIR.mkdir(exist_ok=True)
+# Configurable data directory for persistent deployment (defaults to BASE_DIR)
+data_dir_env = os.getenv("DATA_DIR")
+DATA_DIR: Path = Path(data_dir_env.strip()).resolve() if data_dir_env and data_dir_env.strip() else BASE_DIR
+
+STORAGE_DIR: Path = DATA_DIR / "storage"
+LOGS_DIR: Path = DATA_DIR / "logs"
+
+try:
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    STORAGE_DIR.mkdir(parents=True, exist_ok=True)
+    LOGS_DIR.mkdir(parents=True, exist_ok=True)
+except OSError:
+    pass
 
 # AI / Groq
 GROQ_API_KEY: str = os.getenv("GROQ_API_KEY", "")
@@ -25,8 +34,8 @@ MAX_FILE_SIZE_MB: int = int(os.getenv("MAX_FILE_SIZE_MB", "50"))
 ALLOWED_EXTENSIONS: set = {"csv", "xlsx", "xls"}
 
 # Databases
-DATABASE_URL: str = os.getenv("DATABASE_URL", f"sqlite:///{BASE_DIR}/insight_ai_meta.db")
-DUCKDB_PATH: str = str(BASE_DIR / "duckdb_analytics.db")
+DATABASE_URL: str = os.getenv("DATABASE_URL", f"sqlite:///{DATA_DIR}/insight_ai_meta.db")
+DUCKDB_PATH: str = os.getenv("DUCKDB_PATH", str(DATA_DIR / "duckdb_analytics.db"))
 
 # CORS
 CORS_ORIGINS: list = [
